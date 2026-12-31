@@ -10,6 +10,11 @@
   const STORAGE_CAMPINGS = 'campcalc_campings_v1';
   const STORAGE_ANOS = 'campcalc_anos_v1';
   const PAISES_FERIADOS = ['BR', 'PT', 'ES', 'FR', 'DE'];
+  const PAISES_UNIAO_EUROPEIA = new Set([
+    'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI',
+    'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU',
+    'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'
+  ]);
 
   // Dados Iniciais Padrão (utilizados na primeira execução)
   const DADOS_INICIAIS_CAMPINGS = {
@@ -131,6 +136,7 @@
     checkDiaFeriado: document.getElementById('checkDiaFeriado'),
     checkDiaPresenca: document.getElementById('checkDiaPresenca'),
     radioCardsEnergia: document.querySelectorAll('.radio-card'),
+    labelPrecoEnergiaNenhuma: document.getElementById('labelPrecoEnergiaNenhuma'),
     labelPrecoEnergiaBaixa: document.getElementById('labelPrecoEnergiaBaixa'),
     labelPrecoEnergiaAlta: document.getElementById('labelPrecoEnergiaAlta'),
     inputDiaMotivo: document.getElementById('inputDiaMotivo'),
@@ -347,7 +353,7 @@
         valorMensal,
         valorAnual,
         valorTotal: valorAnual,
-        detalhe: `${formatarMoeda(valorAnual)} ao ano · ${formatarMoeda(valorMensal)} por mês`
+        detalhe: `${formatarMoeda(valorAnual, camping.localidade.pais)} ao ano · ${formatarMoeda(valorMensal, camping.localidade.pais)} por mês`
       });
     }
 
@@ -362,7 +368,7 @@
         valorMensal,
         valorAnual,
         valorTotal: valorAnual,
-        detalhe: `${formatarMoeda(valorAnual)} ao ano · ${formatarMoeda(valorMensal)} por mês`
+        detalhe: `${formatarMoeda(valorAnual, camping.localidade.pais)} ao ano · ${formatarMoeda(valorMensal, camping.localidade.pais)} por mês`
       });
     }
 
@@ -377,7 +383,7 @@
         valorMensal,
         valorAnual,
         valorTotal: valorAnual,
-        detalhe: `${formatarMoeda(valorAnual)} ao ano · ${formatarMoeda(valorMensal)} por mês`
+        detalhe: `${formatarMoeda(valorAnual, camping.localidade.pais)} ao ano · ${formatarMoeda(valorMensal, camping.localidade.pais)} por mês`
       });
     }
 
@@ -396,7 +402,7 @@
         valorTotal: 0,
         valorAnual: 0,
         valorMensal: 0,
-        detalhe: 'R$ 0,00'
+        detalhe: formatarMoeda(0, camping.localidade.pais)
       };
     }
 
@@ -420,27 +426,46 @@
     };
   }
 
-  function formatarMoeda(val) {
-    return (val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  function obterCodigoMoeda(pais) {
+    return PAISES_UNIAO_EUROPEIA.has(pais) ? 'EUR' : 'BRL';
+  }
+
+  function formatarMoeda(val, pais = 'BR') {
+    const moeda = obterCodigoMoeda(pais);
+    const localidade = moeda === 'EUR' ? 'pt-PT' : 'pt-BR';
+    return (val || 0).toLocaleString(localidade, { style: 'currency', currency: moeda });
+  }
+
+  function atualizarRotulosMoeda(pais) {
+    const moeda = obterCodigoMoeda(pais);
+    const simbolo = new Intl.NumberFormat(moeda === 'EUR' ? 'pt-PT' : 'pt-BR', {
+      style: 'currency',
+      currency: moeda
+    }).formatToParts(0).find(parte => parte.type === 'currency').value;
+
+    document.querySelectorAll('[data-moeda]').forEach(rotulo => {
+      rotulo.textContent = simbolo;
+    });
+    dom.labelPrecoEnergiaNenhuma.textContent = formatarMoeda(0, pais);
   }
 
   /* ================= RENDERIZAR RESUMO ================= */
   function renderizarResumo(metricas, camping) {
     // 1. Presença (Diárias)
     dom.statPresencaQtd.textContent = `${metricas.totalPresenca} diárias`;
-    dom.statPresencaValor.textContent = `${formatarMoeda(metricas.custoPresenca)} total (${formatarMoeda(camping.frequencia)}/dia; inclui energia baixa)`;
+    dom.statPresencaValor.textContent = `${formatarMoeda(metricas.custoPresenca, camping.localidade.pais)} total (${formatarMoeda(camping.frequencia, camping.localidade.pais)}/dia; inclui energia baixa)`;
 
     // 2. Energia
     const totalDiasEnergia = metricas.totalEnergiaBaixa + metricas.totalEnergiaAlta;
     dom.statEnergiaQtd.textContent = `${totalDiasEnergia} dias com cobrança`;
-    dom.statEnergiaBaixaDet.textContent = `Baixa: ${metricas.totalEnergiaBaixa} dias × ${formatarMoeda(camping.energiaBaixa)} = ${formatarMoeda(metricas.custoEnergiaBaixa)}`;
-    dom.statEnergiaAltaDet.textContent = `Alta: ${metricas.totalEnergiaAlta} dias × ${formatarMoeda(camping.energiaAlta)} = ${formatarMoeda(metricas.custoEnergiaAlta)}`;
-    dom.statEnergiaValor.textContent = `Total: ${formatarMoeda(metricas.custoEnergia)}`;
+    dom.statEnergiaBaixaDet.textContent = `Baixa: ${metricas.totalEnergiaBaixa} dias × ${formatarMoeda(camping.energiaBaixa, camping.localidade.pais)} = ${formatarMoeda(metricas.custoEnergiaBaixa, camping.localidade.pais)}`;
+    dom.statEnergiaAltaDet.textContent = `Alta: ${metricas.totalEnergiaAlta} dias × ${formatarMoeda(camping.energiaAlta, camping.localidade.pais)} = ${formatarMoeda(metricas.custoEnergiaAlta, camping.localidade.pais)}`;
+    dom.statEnergiaValor.textContent = `Total: ${formatarMoeda(metricas.custoEnergia, camping.localidade.pais)}`;
 
     // 3. Melhor Taxa (Menor Valor Aplicado)
     dom.taxaWinnerBadge.textContent = `🏆 ${metricas.melhorTaxa.nome} (Melhor Opção)`;
-    dom.statMelhorTaxaValor.textContent = formatarMoeda(metricas.melhorTaxa.valorAnual);
-    dom.statMelhorTaxaMensal.textContent = `${formatarMoeda(metricas.melhorTaxa.valorMensal)} por mês`;
+    dom.statMelhorTaxaValor.textContent = formatarMoeda(metricas.melhorTaxa.valorAnual, camping.localidade.pais);
+    dom.statMelhorTaxaMensal.textContent = `${formatarMoeda(metricas.melhorTaxa.valorMensal, camping.localidade.pais)} por mês`;
 
     // Comparativo visual de todos os planos
     dom.statComparativoPlanos.innerHTML = '';
@@ -452,7 +477,7 @@
       label.textContent = `${opcao.icone} ${opcao.rotulo}:`;
 
       const val = document.createElement('span');
-      val.textContent = `${formatarMoeda(opcao.valorAnual)}/ano · ${formatarMoeda(opcao.valorMensal)}/mês${opcao.id === metricas.melhorTaxa.id ? ' ★' : ''}`;
+      val.textContent = `${formatarMoeda(opcao.valorAnual, camping.localidade.pais)}/ano · ${formatarMoeda(opcao.valorMensal, camping.localidade.pais)}/mês${opcao.id === metricas.melhorTaxa.id ? ' ★' : ''}`;
 
       row.appendChild(label);
       row.appendChild(val);
@@ -460,9 +485,9 @@
     });
 
     // 4. Total Geral Anual (Diárias + Energia + Menor Taxa Fixa)
-    dom.statTotalGeral.textContent = formatarMoeda(metricas.totalGeral);
-    dom.statTotalGeralMediaMensal.textContent = `Média mensal: ${formatarMoeda(metricas.totalGeral / 12)}`;
-    dom.statTotalGeralSub.textContent = `${formatarMoeda(metricas.custoPresenca)} (diárias) + ${formatarMoeda(metricas.custoEnergia)} (energia) + ${formatarMoeda(metricas.custoTaxaFixaAplicada)} (${metricas.melhorTaxa.nome.toLowerCase()})`;
+    dom.statTotalGeral.textContent = formatarMoeda(metricas.totalGeral, camping.localidade.pais);
+    dom.statTotalGeralMediaMensal.textContent = `Média mensal: ${formatarMoeda(metricas.totalGeral / 12, camping.localidade.pais)}`;
+    dom.statTotalGeralSub.textContent = `${formatarMoeda(metricas.custoPresenca, camping.localidade.pais)} (diárias) + ${formatarMoeda(metricas.custoEnergia, camping.localidade.pais)} (energia) + ${formatarMoeda(metricas.custoTaxaFixaAplicada, camping.localidade.pais)} (${metricas.melhorTaxa.nome.toLowerCase()})`;
     renderizarRodapeCamping(camping);
   }
 
@@ -656,8 +681,9 @@
     dom.diaModalMeta.textContent = meta;
 
     // Preços no radio
-    dom.labelPrecoEnergiaBaixa.textContent = formatarMoeda(camping.energiaBaixa);
-    dom.labelPrecoEnergiaAlta.textContent = formatarMoeda(camping.energiaAlta);
+    dom.labelPrecoEnergiaBaixa.textContent = formatarMoeda(camping.energiaBaixa, camping.localidade.pais);
+    dom.labelPrecoEnergiaAlta.textContent = formatarMoeda(camping.energiaAlta, camping.localidade.pais);
+    dom.labelPrecoEnergiaNenhuma.textContent = formatarMoeda(0, camping.localidade.pais);
 
     // Valores
     dom.checkDiaFeriado.checked = diaInfo.isFeriado;
@@ -796,6 +822,7 @@
     dom.inputCampingEmail.value = perfil.localidade.email;
     dom.inputCampingSite.value = perfil.localidade.site;
     dom.selectCampingPais.value = perfil.localidade.pais;
+    atualizarRotulosMoeda(perfil.localidade.pais);
     dom.inputCampingFrequencia.value = perfil.frequencia;
     dom.inputCampingMensalidade.value = perfil.mensalidade;
     dom.inputCampingEnergiaBaixa.value = perfil.energiaBaixa;
@@ -1079,6 +1106,9 @@
     dom.btnCloseCampingModal.addEventListener('click', fecharModalCamping);
     dom.btnSaveCamping.addEventListener('click', salvarCampingFormulario);
     dom.btnDeleteCamping.addEventListener('click', excluirCampingAtual);
+    dom.selectCampingPais.addEventListener('change', (e) => {
+      atualizarRotulosMoeda(e.target.value);
+    });
 
     // Toggle de chips de dias da semana
     dom.chipsDiasSemana.addEventListener('click', (e) => {

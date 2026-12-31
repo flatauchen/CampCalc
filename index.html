@@ -211,32 +211,32 @@
             </div>
 
             <div class="form-group">
-              <label for="inputCampingFrequencia">Frequência / Diária (R$)</label>
+              <label for="inputCampingFrequencia">Frequência / Diária (<span data-moeda>R$</span>)</label>
               <input type="number" id="inputCampingFrequencia" class="form-control" step="0.01" min="0" required>
             </div>
 
             <div class="form-group">
-              <label for="inputCampingMensalidade">Mensalidade (R$)</label>
+              <label for="inputCampingMensalidade">Mensalidade (<span data-moeda>R$</span>)</label>
               <input type="number" id="inputCampingMensalidade" class="form-control" step="0.01" min="0" required>
             </div>
 
             <div class="form-group">
-              <label for="inputCampingEnergiaBaixa">Energia Baixa (R$/dia)</label>
+              <label for="inputCampingEnergiaBaixa">Energia Baixa (<span data-moeda>R$</span>/dia)</label>
               <input type="number" id="inputCampingEnergiaBaixa" class="form-control" step="0.01" min="0" required>
             </div>
 
             <div class="form-group">
-              <label for="inputCampingEnergiaAlta">Energia Alta (R$/dia)</label>
+              <label for="inputCampingEnergiaAlta">Energia Alta (<span data-moeda>R$</span>/dia)</label>
               <input type="number" id="inputCampingEnergiaAlta" class="form-control" step="0.01" min="0" required>
             </div>
 
             <div class="form-group">
-              <label for="inputCampingTrimestre">Trimestre (R$)</label>
+              <label for="inputCampingTrimestre">Trimestre (<span data-moeda>R$</span>)</label>
               <input type="number" id="inputCampingTrimestre" class="form-control" step="0.01" min="0" required>
             </div>
 
             <div class="form-group">
-              <label for="inputCampingAnuidade">Anuidade (R$)</label>
+              <label for="inputCampingAnuidade">Anuidade (<span data-moeda>R$</span>)</label>
               <input type="number" id="inputCampingAnuidade" class="form-control" step="0.01" min="0" required>
             </div>
           </div>
@@ -333,7 +333,7 @@
             <label class="radio-card" data-val="nenhuma">
               <input type="radio" name="radioEnergia" value="nenhuma">
               <div>🚫 Nenhuma</div>
-              <small style="color: var(--text-muted);">R$ 0,00</small>
+              <small id="labelPrecoEnergiaNenhuma" style="color: var(--text-muted);">R$ 0,00</small>
             </label>
             <label class="radio-card" data-val="baixa">
               <input type="radio" name="radioEnergia" value="baixa">
